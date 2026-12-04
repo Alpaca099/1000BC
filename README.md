@@ -6,6 +6,10 @@
 *原版机制还原 · 移动端深度防发烫优化 · 零构建纯前端开源重构版*
 
 <p>
+  <a href="https://alpaca099.github.io/1000BC/"><img src="https://img.shields.io/badge/Play_Online-1000亿分之一-e8a938?style=for-the-badge" alt="在线游玩"></a>
+</p>
+
+<p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-d4a24c?style=flat-square" alt="Apache 2.0 License"></a>
   <img src="https://img.shields.io/badge/Build-Zero_Dependencies-3a3152?style=flat-square" alt="Zero Build">
   <img src="https://img.shields.io/badge/WebGL-Idle_Sleep_%2B_Analytic_Shader-2f7bff?style=flat-square" alt="WebGL Optimized">
@@ -14,12 +18,15 @@
 </p>
 
 <p>
+  <strong>在线游玩（手机 / 电脑直开）：</strong><a href="https://alpaca099.github.io/1000BC/">https://alpaca099.github.io/1000BC/</a>
+</p>
+
+<p>
   <a href="#界面预览">界面预览</a> ·
   <a href="#原版机制还原">原版机制</a> ·
   <a href="#体验增强">体验增强</a> ·
   <a href="#移动端防发烫与能效优化">能效优化</a> ·
-  <a href="#手机端游玩指南">手机端游玩</a> ·
-  <a href="#快速运行与部署">本地运行</a>
+  <a href="#目录结构">目录结构</a>
 </p>
 
 </div>
@@ -125,59 +132,6 @@
         ├── game-ui.js          # 开包撕口、同类连抽、轻点切卡与图鉴界面
         ├── market-share.js     # 市场货架、托盘与 25 位分享码编解码
         └── progression.js      # 等级经验、3D 宝箱、奖杯与性能设置面板
-```
-
----
-
-## 手机端游玩指南
-
-本项目本身就是按手机竖屏交互设计的纯静态网页（支持触控撕包、手势划卡、轻点瞬切、iOS Safari 音效激活与底部安全区适配），**打开即自动识别触屏设备并切换为 `智能省电（eco）` 模式**，手机端无需安装任何 App，可通过以下任意方式直接游玩：
-
-### 方式一：GitHub Pages 在线直玩（最省事）
-
-1. 在 GitHub 仓库打开 **Settings → Pages**。
-2. 在 **Build and deployment → Source** 选择 `Deploy from a branch`，分支选 `main`、目录选 `/ (root)` 并点击 **Save**。
-3. 等待约 1 分钟，手机浏览器直接访问 `https://<你的用户名>.github.io/<仓库名>/` 即可游玩（本项目所有资源均为相对路径，原生兼容子路径部署）。
-
-### 方式二：Cloudflare Pages / Vercel（国内访问更稳）
-
-1. 登录 [Cloudflare Pages](https://pages.cloudflare.com/) 或 [Vercel](https://vercel.com/) 并关联本 GitHub 仓库。
-2. **构建命令（Build command）留空**，输出目录填 `.` 或留空，点击部署即可获得免费全球 CDN HTTPS 链接，手机打开速度更快。
-
-### 方式三：同 Wi-Fi 局域网手机直连（本地调试）
-
-不要在手机上访问 `127.0.0.1`（那是设备自身的回环地址）。让电脑监听局域网网卡后，手机连接同一个 Wi-Fi，用浏览器访问 `http://<电脑局域网IP>:8787/` 即可：
-
-```bash
-# Python 3（绑定所有网卡）
-python3 -m http.server 8787 --bind 0.0.0.0
-
-# Node.js
-npx serve -l tcp://0.0.0.0:8787 .
-```
-
-> 提示：在 Windows 上可在命令行运行 `ipconfig` 查看无线局域网适配器下的 `IPv4 地址`（如 `192.168.x.x`）；若手机无法连接，请检查 Windows 防火墙是否放行对应端口。
-
----
-
-## 快速运行与部署
-
-### 本机本地预览
-
-因多语言按需脚本加载与字体资源需要 HTTP 环境，请使用任意静态服务器启动（勿直接 `file://` 双击打开）：
-
-```powershell
-# Windows（无需安装 Node 或 Python）
-powershell -ExecutionPolicy Bypass -File .\serve.ps1
-# 浏览器打开 http://127.0.0.1:8787/（端口冲突可加 -Port 18787）
-```
-
-```bash
-# Python 3
-python3 -m http.server 8787
-
-# Node.js
-npx serve -l 8787 .
 ```
 
 ---
