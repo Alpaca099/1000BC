@@ -682,9 +682,9 @@ function showAbout(){
       <p class="settings-status" id="backupStatus" role="status"></p>
     </div>
     <div class="settings-section settings-meta">
-      <div class="settings-title">原版机制与项目说明</div>
-      <p>已还原原版核心节奏：市场货架每 15 分钟重置、基础包 ×5（5 分钟冷却）、每 20 级领取 1 个黄金名人包、每日礼物上限 5 份，分享码与原版完全互通；并支持任意同类卡包（≥2 包）手动连抽，连抽与多卡包内均可轻点屏幕瞬切下一张。</p>
-      <p>原作：<a href="https://100bcards.com/" target="_blank" rel="noopener noreferrer">100bcards.com（1000亿分之一）</a> · 开源重构与移动端能效优化版</p>
+      <div class="settings-title">项目说明</div>
+      <p>原作者：小红书 @双双最乖 · <a href="https://100bcards.com/" target="_blank" rel="noopener noreferrer">100bcards.com</a></p>
+      <p>开源重构与移动端能效优化版，支持同类卡包连开与轻点屏幕切卡，分享码与原版互通。</p>
     </div>
   `);
 }
