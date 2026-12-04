@@ -1,0 +1,287 @@
+/* =========================================================================
+   Performance & Thermal Optimization Stylesheet (perf.css)
+   =========================================================================
+   Applied via html.perf-eco (mobile/touch default), html.perf-high (desktop
+   default), and html.perf-lite (minimal / reduced-motion).
+   Targets the main mobile GPU/compositor thermal bottlenecks:
+     1. Per-frame CSS filter: drop-shadow() & blur() on animated canvases
+     2. Infinite background-position repaints on holo chips, sheens & cards
+     3. backdrop-filter: blur() full-screen readbacks on dialogs
+     4. Per-particle filter: hue-rotate() on 16 UR motes & blurred conic rings
+   ========================================================================= */
+
+/* ---------- Base compositor hygiene (all modes) ---------- */
+#pack3d,
+.pack-wrap,
+.pack-flyer,
+.chest-flight {
+  contain: layout style;
+}
+
+.binder-card,
+.offer,
+.trophy-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+/* ---------- Eco mode (mobile/touch default): keep crisp visuals, kill continuous GPU burn ---------- */
+html.perf-eco #pack3d,
+html.perf-eco .tray-art,
+html.perf-eco .offer-pack,
+html.perf-eco .trophy-row > .cup,
+html.perf-eco .trophy-banner .cup,
+html.perf-eco .pack-fallback,
+html.perf-eco .chest-flight,
+html.perf-eco .pile img {
+  filter: none;
+}
+
+/* Lighter static shadow under main pack instead of blurred animated shadow + drop-shadow */
+html.perf-eco .pack-shadow {
+  filter: blur(8px);
+  animation: none;
+}
+
+/* Disable infinite background-position repaints (each tick rasterizes gradients on CPU/GPU) */
+html.perf-eco .rarity,
+html.perf-eco .rarity.UR,
+html.perf-eco .ability-tag,
+html.perf-eco .ability-tag.UR,
+html.perf-eco .ability-tag b,
+html.perf-eco .ability-tag.UR b,
+html.perf-eco .life .rare-life.UR dd,
+html.perf-eco .radar-label.UR b,
+html.perf-eco .rank-panel.UR strong,
+html.perf-eco .life-line.UR i,
+html.perf-eco .card.UR .card-score,
+html.perf-eco .level-bar i.on.ur,
+html.perf-eco .exp-tag.t4 b,
+html.perf-eco .primary:before,
+html.perf-eco .offer:before,
+html.perf-eco .offer:after,
+html.perf-eco .entry-icon:after,
+html.perf-eco .tray-art i,
+html.perf-eco .offer-shine,
+html.perf-eco .lu-ok:after {
+  animation: none !important;
+}
+
+/* Keep card reveal animations intact, but stop infinite idle 3D sway + --mx gradient repaint */
+html.perf-eco .card-body {
+  animation: none;
+}
+html.perf-eco .card.reveal-0 .card-body {
+  animation: rise-in .55s cubic-bezier(.22, .8, .24, 1) backwards;
+}
+html.perf-eco .card.reveal-1 .card-body {
+  animation: soft-flip .95s cubic-bezier(.25, .8, .25, 1) backwards;
+}
+html.perf-eco .card.reveal-2 .card-body {
+  animation: float-spin 1.25s cubic-bezier(.2, .75, .2, 1) backwards;
+}
+html.perf-eco .card.reveal-3 .card-body {
+  animation: bloom-spin 1.5s cubic-bezier(.16, .8, .2, 1) backwards;
+}
+html.perf-eco .card.reveal-4 .card-body {
+  animation: ur-arrive 1s cubic-bezier(.16, .8, .2, 1) backwards;
+}
+html.perf-eco .card.reveal .card-body {
+  animation: reveal .95s cubic-bezier(.2, .75, .2, 1) backwards;
+}
+
+/* Remove backdrop-filter full-screen readback on dialogs; deepen scrim for readability */
+html.perf-eco dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #140e22b3;
+}
+html.perf-eco .level-dialog {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #140e22cc;
+}
+
+/* Remove expensive per-element filter: hue-rotate & blurred spinning conic-gradient rings */
+html.perf-eco .ur-motes i {
+  animation: ur-rise var(--d) var(--t) linear infinite;
+}
+html.perf-eco .card-stage.UR .pool {
+  animation: none;
+}
+html.perf-eco .life-span.UR:before,
+html.perf-eco .radar-label.UR:before,
+html.perf-eco .name-row .card-grade.UR:before {
+  display: none;
+}
+html.perf-eco .card-stage .aura {
+  filter: none;
+  animation: none !important;
+}
+html.perf-eco .card-stage.UR .aura {
+  background: radial-gradient(closest-side, #ff6fd066 0%, #7ab8ff33 52%, transparent 100%);
+  animation: none !important;
+}
+html.perf-eco .twinkles i {
+  filter: none;
+}
+html.perf-eco .ur-rays i {
+  animation: none;
+}
+html.perf-eco .lu-rays {
+  animation: none;
+}
+html.perf-eco .entry.nudge .entry-icon {
+  animation: none;
+}
+html.perf-eco .mini-sway {
+  animation: none;
+}
+html.perf-eco .card-stage.lit.SR .pool i,
+html.perf-eco .card-stage.lit.SSR .pool i,
+html.perf-eco .card-stage.lit.UR .pool i {
+  animation: none;
+  opacity: .22;
+}
+html.perf-eco .card-inner:before,
+html.perf-eco .binder-card:before {
+  mix-blend-mode: normal;
+  opacity: .16;
+}
+
+/* ---------- Lite mode (zero-WebGL ultra-low-power mode) ---------- */
+html.perf-lite .pack-wrap,
+html.perf-lite .level-chest.has,
+html.perf-lite .level-chest.has .ch-halo,
+html.perf-lite .goal-strip.ready,
+html.perf-lite .chest-halo,
+html.perf-lite .lu-levels svg {
+  animation: none !important;
+}
+html.perf-lite .pack-fallback {
+  border-radius: 6px;
+  box-shadow: 0 12px 24px -10px #2a1a3a55;
+}
+html.perf-lite .ur-motes,
+html.perf-lite .twinkles,
+html.perf-lite .pool,
+html.perf-lite .ur-rays,
+html.perf-lite .lu-rays {
+  display: none !important;
+}
+html.perf-lite .card.reveal-0 .card-body,
+html.perf-lite .card.reveal-1 .card-body,
+html.perf-lite .card.reveal-2 .card-body,
+html.perf-lite .card.reveal-3 .card-body,
+html.perf-lite .card.reveal-4 .card-body,
+html.perf-lite .card.reveal .card-body {
+  animation: fade .22s ease-out backwards;
+}
+
+/* ---------- Performance Settings & Save Management Dialog ---------- */
+.settings-section {
+  padding: 12px 0;
+}
+.settings-section + .settings-section {
+  border-top: 1px solid #221b2518;
+}
+.settings-section:first-child {
+  padding-top: 2px;
+}
+.settings-section:last-child {
+  padding-bottom: 0;
+}
+.settings-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+.perf-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.perf-mode-btn {
+  height: 38px;
+  padding: 0 6px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #221b250a;
+  box-shadow: inset 0 0 0 1px #221b2518;
+  transition: background .18s, transform .15s var(--ease);
+}
+.perf-mode-btn:active {
+  transform: scale(.96);
+}
+.perf-mode-btn.on {
+  color: #3a2206;
+  background: linear-gradient(180deg, #ffe9a6, #f0b83c);
+  box-shadow: inset 0 1px 0 #fff8, 0 4px 10px -6px #a86c0d80;
+}
+.settings-desc {
+  margin: 8px 0 0 !important;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+.settings-status {
+  margin: 8px 0 0 !important;
+  min-height: 1.4em;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8a5a1c;
+  text-align: center;
+}
+.settings-meta p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--dim);
+}
+.settings-meta a {
+  color: #8a5a1c;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+
+/* ---------- Same-type pack batch opening button & stop control ---------- */
+.base-batch {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.base-batch .batch-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: #fff6dc;
+  background: #4e3518;
+}
+.base-batch .batch-cards {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6f4e25;
+  font-variant-numeric: tabular-nums;
+}
+.tap-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  color: var(--dim);
+  opacity: .8;
+  pointer-events: none;
+}
+.tap-hint[hidden] {
+  display: none;
+}
+
