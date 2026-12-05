@@ -61,6 +61,11 @@ Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OF
 <path d="M16 14.500l.9 1.100-.9.7-.9-.7z" fill="#fff" opacity=".8"/>
 </svg><i class="chest-badge" id="chestBadge" hidden>0</i></button>
     </div>
+    <div class="save-tip" id="saveTip" role="status" hidden>
+      <span class="save-tip-text" id="saveTipText">本地存档易受清理影响，请记得及时备份</span>
+      <button type="button" class="save-tip-action" id="saveTipAction">去备份</button>
+      <button type="button" class="save-tip-close" id="saveTipClose" aria-label="关闭提示">×</button>
+    </div>
     <div class="stage" id="stage">
       <canvas id="ribbons" aria-hidden="true" height="1" width="1"></canvas>
       <div class="halo" aria-hidden="true"></div>
@@ -143,6 +148,7 @@ Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OF
 
 <script defer src="src/config/rules.js"></script>
 <script defer src="src/core/perf.js"></script>
+<script defer src="src/core/save-vault.js"></script>
 <script defer src="src/core/data-names.js"></script>
 <script defer src="src/core/data-historical.js"></script>
 <script defer src="src/core/engine-person.js"></script>

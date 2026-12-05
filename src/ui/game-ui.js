@@ -774,7 +774,7 @@ function prepareNext(){
     if(levelShown.lv>before){levelFrom??=before;levelUpFx();}
     nextBanner();
   }
-  syncCurrentPack();checkTrophies();if(trophyReady){dockToQueue();updateMarketDot();}setTimeout(playCharge,350);
+  syncCurrentPack();checkTrophies();if(trophyReady){dockToQueue();updateMarketDot();}if(typeof updateSaveTip==='function')updateSaveTip();setTimeout(playCharge,350);
   cancelTearFrame();
   setTear(0);
   if(!mobileRender)pouch.focus({preventScroll:true});

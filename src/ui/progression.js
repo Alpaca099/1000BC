@@ -655,13 +655,26 @@ const paintAboutButton=()=>{
 document.addEventListener('langchange',paintLangButton);
 document.addEventListener('langchange',paintAboutButton);
 
-function showAbout(){
+function formatBackupAge(meta){
+  if(!meta||!meta.at)return '尚未手动备份';
+  const mins=Math.floor((Date.now()-meta.at)/60000);
+  if(mins<1)return '刚刚已备份';
+  if(mins<60)return `${mins} 分钟前`;
+  const hrs=Math.floor(mins/60);
+  if(hrs<24)return `${hrs} 小时前`;
+  return `${Math.floor(hrs/24)} 天前`;
+}
+
+function showAbout(focusBackup=false){
   const m=Perf.mode;
   const modeDesc={
     eco:'移动端默认：保留完整 3D 箔纸卡包与 3D 宝箱飞卡，静置 1.2 秒自动休眠 WebGL、精简着色器与纹理、关闭高耗能模糊与图鉴实时帧绘，大幅降低发热与耗电。',
     high:'桌面端默认：高精 3D 箔纸卡包、动态像素图鉴与共享 WebGL 飞卡特效（静置 6 秒后仍自动休眠省电）。',
     lite:'零 WebGL 纯 2D 渲染、极简粒子与静态像素立绘，适合老旧手机或长时间挂机。',
   }[m];
+  const vaultLine=SaveVault.idbAvailable
+    ? `已启用双写镜像（localStorage + IndexedDB）· 上次备份：${formatBackupAge(SaveVault.readBackupMeta())}`
+    : `上次备份：${formatBackupAge(SaveVault.readBackupMeta())}`;
   openDialog('性能与设置',`
     <div class="settings-section">
       <div class="settings-title">性能模式</div>
@@ -672,11 +685,20 @@ function showAbout(){
       </div>
       <p class="settings-desc" id="perfDesc">${modeDesc}</p>
     </div>
-    <div class="settings-section">
-      <div class="settings-title">存档管理</div>
+    <div class="settings-section" id="backupSection">
+      <div class="settings-title">存档备份与恢复</div>
+      <p class="settings-desc vault-meta" id="vaultMeta">${vaultLine}</p>
       <div class="share-actions">
-        <button type="button" class="claim" data-backup="export">导出存档</button>
-        <button type="button" class="claim" data-backup="import">导入存档</button>
+        <button type="button" class="claim" data-backup="copy-code">复制存档码</button>
+        <button type="button" class="claim" data-backup="toggle-paste">粘贴恢复</button>
+      </div>
+      <div class="backup-paste-box" id="backupPasteBox" hidden>
+        <textarea class="gift-input backup-textarea" id="saveCodeInput" rows="3" placeholder="粘贴 1000BC1:... 存档码或 JSON 内容"></textarea>
+        <button type="button" class="claim backup-apply" data-backup="apply-code">确认恢复存档</button>
+      </div>
+      <div class="share-actions backup-file-row">
+        <button type="button" class="backup-sub-btn" data-backup="export">导出 JSON 文件</button>
+        <button type="button" class="backup-sub-btn" data-backup="import">导入 JSON 文件</button>
       </div>
       <input type="file" id="saveImportFile" accept="application/json,.json" hidden>
       <p class="settings-status" id="backupStatus" role="status"></p>
@@ -687,6 +709,58 @@ function showAbout(){
       <p>开源重构与移动端能效优化版，支持同类卡包连开与轻点屏幕切卡，分享码与原版互通。</p>
     </div>
   `);
+  if(focusBackup)byId('backupSection')?.scrollIntoView?.({block:'nearest'});
+}
+
+function setBackupStatus(msg,isError=false){
+  const el=byId('backupStatus');
+  if(!el)return;
+  el.textContent=msg;
+  el.classList.toggle('is-error',isError);
+}
+
+function refreshBackupMetaUi(){
+  const el=byId('vaultMeta');
+  if(!el)return;
+  el.textContent=SaveVault.idbAvailable
+    ? `已启用双写镜像（localStorage + IndexedDB）· 上次备份：${formatBackupAge(SaveVault.readBackupMeta())}`
+    : `上次备份：${formatBackupAge(SaveVault.readBackupMeta())}`;
+}
+
+async function copySaveCode(){
+  flushSaveNow();
+  try{
+    const code=await SaveVault.encodeSaveCode(save);
+    const ok=await copyText(code);
+    SaveVault.markBackedUp(save.draws);
+    dismissSaveTip(true);
+    refreshBackupMetaUi();
+    if(ok){
+      const kb=(code.length/1024).toFixed(1);
+      setBackupStatus(`已复制存档码（${kb} KB），建议粘贴到备忘录或微信收藏`);
+    }else{
+      const box=byId('backupPasteBox'),input=byId('saveCodeInput');
+      if(box&&input){box.hidden=false;input.value=code;input.focus();input.select();}
+      setBackupStatus('剪贴板受限，已展开存档码，请长按全选复制');
+    }
+  }catch{
+    setBackupStatus('生成存档码失败，请改用导出 JSON 文件',true);
+  }
+}
+
+async function applyPastedSaveCode(){
+  const input=byId('saveCodeInput');
+  const raw=input?.value||'';
+  if(!raw.trim()){setBackupStatus('请先粘贴存档码或 JSON 内容',true);return;}
+  try{
+    const parsed=await SaveVault.decodeSaveCode(raw);
+    await SaveVault.writeImmediate(parsed);
+    SaveVault.markBackedUp(parsed.draws||0);
+    setBackupStatus('存档恢复成功，正在刷新页面…');
+    setTimeout(()=>location.reload(),350);
+  }catch{
+    setBackupStatus('存档码或 JSON 格式无效，请确认已完整复制',true);
+  }
 }
 
 function exportSaveFile(){
@@ -700,11 +774,60 @@ function exportSaveFile(){
     a.download=`1000bc-save-${stamp}.json`;
     dialog.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    const el=byId('backupStatus');if(el)el.textContent='存档已导出为 JSON 文件';
+    SaveVault.markBackedUp(save.draws);
+    dismissSaveTip(true);
+    refreshBackupMetaUi();
+    setBackupStatus('存档已导出为 JSON 文件');
   }catch{
-    copyText(data).then(ok=>{const el=byId('backupStatus');if(el)el.textContent=ok?'存档 JSON 已复制到剪贴板':'导出失败';});
+    copyText(data).then(ok=>{
+      if(ok){SaveVault.markBackedUp(save.draws);dismissSaveTip(true);refreshBackupMetaUi();}
+      setBackupStatus(ok?'存档 JSON 已复制到剪贴板':'导出失败',!ok);
+    });
   }
 }
+
+// ---- Universal entry backup reminder banner (all channels) ----
+const SAVE_TIP_DISMISSED_KEY='1000bc-tip-dismissed-draws';
+function dismissSaveTip(backedUp=false){
+  const tip=byId('saveTip');
+  if(tip)tip.hidden=true;
+  try{sessionStorage.setItem(SAVE_TIP_DISMISSED_KEY,String(backedUp?-1:save.draws));}catch{}
+}
+function updateSaveTip(){
+  const tip=byId('saveTip'),text=byId('saveTipText');
+  if(!tip||!text)return;
+  if(SaveVault.justRecovered){
+    tip.classList.add('recovered');
+    text.textContent='检测到缓存丢失，已从本地镜像自动恢复存档';
+    tip.hidden=false;
+    return;
+  }
+  tip.classList.remove('recovered');
+  let dismissedAt=null;
+  try{
+    const raw=sessionStorage.getItem(SAVE_TIP_DISMISSED_KEY);
+    if(raw!==null)dismissedAt=Number(raw);
+  }catch{}
+  // Backed up in this session -> stay quiet unless +80 new draws
+  if(dismissedAt===-1){tip.hidden=true;return;}
+  // Dismissed earlier in this session -> gently re-remind after +50 new draws without backup
+  if(dismissedAt!==null&&(save.draws-dismissedAt)<50){tip.hidden=true;return;}
+  const meta=SaveVault.readBackupMeta();
+  const staleDraws=meta?save.draws-(meta.draws||0):save.draws;
+  if(dismissedAt!==null&&staleDraws>=50){
+    text.textContent='已新抽较多卡包，记得顺手备份存档防丢失';
+  }else if(SaveVault.isInAppWebView){
+    text.textContent='内置浏览器易清缓存，建议换系统浏览器或及时备份存档';
+  }else if(SaveVault.isIOS){
+    text.textContent='纯本地存档（iOS 久未打开可能清理），请记得及时备份';
+  }else{
+    text.textContent='纯本地存档易受清理缓存影响，请记得及时备份';
+  }
+  tip.hidden=false;
+}
+byId('saveTipAction')?.addEventListener('click',()=>{sfx('nav');showAbout(true);});
+byId('saveTipClose')?.addEventListener('click',()=>{sfx('tick');dismissSaveTip(false);});
+document.addEventListener('langchange',updateSaveTip);
 
 byId('aboutButton').addEventListener('click',()=>{
   sfx('nav');
@@ -720,23 +843,33 @@ byId('dialogBody').addEventListener('click',event=>{
   const p=event.target.closest('[data-perf]');
   if(p){sfx('tick');Perf.setMode(p.dataset.perf);showAbout();return;}
   const bk=event.target.closest('[data-backup]');
-  if(bk?.dataset.backup==='export'){sfx('tick');exportSaveFile();return;}
-  if(bk?.dataset.backup==='import'){sfx('tick');byId('saveImportFile')?.click();return;}
+  if(!bk)return;
+  const act=bk.dataset.backup;
+  if(act==='copy-code'){sfx('tick');copySaveCode();return;}
+  if(act==='toggle-paste'){
+    sfx('tick');
+    const box=byId('backupPasteBox');
+    if(box){box.hidden=!box.hidden;if(!box.hidden)byId('saveCodeInput')?.focus();}
+    return;
+  }
+  if(act==='apply-code'){sfx('tick');applyPastedSaveCode();return;}
+  if(act==='export'){sfx('tick');exportSaveFile();return;}
+  if(act==='import'){sfx('tick');byId('saveImportFile')?.click();return;}
 });
 dialog.addEventListener('change',event=>{
   if(event.target.id!=='saveImportFile')return;
   const file=event.target.files?.[0];event.target.value='';
   if(!file)return;
   const reader=new FileReader();
-  reader.onload=()=>{
+  reader.onload=async()=>{
     try{
-      const parsed=JSON.parse(String(reader.result||''));
-      if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.keys))throw new Error('Invalid save');
-      localStorage.setItem(STORE,JSON.stringify(parsed));
-      const el=byId('backupStatus');if(el)el.textContent='导入成功，正在刷新页面…';
+      const parsed=await SaveVault.decodeSaveCode(String(reader.result||''));
+      await SaveVault.writeImmediate(parsed);
+      SaveVault.markBackedUp(parsed.draws||0);
+      setBackupStatus('导入成功，正在刷新页面…');
       setTimeout(()=>location.reload(),350);
     }catch{
-      const el=byId('backupStatus');if(el)el.textContent='存档文件格式无效';
+      setBackupStatus('存档文件格式无效',true);
     }
   };
   reader.readAsText(file);

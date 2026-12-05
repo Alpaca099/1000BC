@@ -840,10 +840,15 @@ function readUrPity(value,keys,gifted){
   const gifts=new Set(gifted);
   return keys.some(key=>!gifts.has(key)&&loadPerson(key).tier===4)?-1:0;
 }
+let saveHadRaw=false,saveCorrupted=false;
 function load(){
   const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
+  let rawStr=null;
   try{
-    const raw=JSON.parse(localStorage.getItem(STORE));
+    rawStr=localStorage.getItem(STORE);
+    if(!rawStr)return fresh;
+    saveHadRaw=true;
+    const raw=JSON.parse(rawStr);
     if(!raw)return fresh;
     const keys=Array.isArray(raw.keys)?[...new Set(raw.keys.filter(validKey))]:[];
     const present=new Set(keys);
@@ -886,26 +891,33 @@ function load(){
     return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
   }catch{
     storageIssue=true;
+    if(rawStr){
+      saveCorrupted=true;
+      try{localStorage.setItem(STORE+':corrupted',rawStr);}catch{}
+    }
     return fresh;
   }
 }
 let save=load();
+SaveVault.init(save,{hadRaw:saveHadRaw,corrupted:saveCorrupted});
 const isNamesakeCard=key=>Object.hasOwn(save.nameOverrides,key);
 const loadCollectedPerson=key=>{const person=applyWish(loadPerson(key),save.cardWishes[key]),name=save.nameOverrides?.[key];return name?{...person,name}:person;};
 let _saveTimer=0,_saveDirty=false;
 function flushSaveNow(){
   if(_saveTimer){clearTimeout(_saveTimer);_saveTimer=0;}
   _saveDirty=false;
-  try{localStorage.setItem(STORE,JSON.stringify(save));storageIssue=false;}
+  const json=JSON.stringify(save);
+  try{localStorage.setItem(STORE,json);storageIssue=false;}
   catch{storageIssue=true;}
+  SaveVault.scheduleMirror(json);
 }
 function storeSave(deferred=false){
   if(!deferred){flushSaveNow();return;}
   _saveDirty=true;
   if(!_saveTimer)_saveTimer=setTimeout(flushSaveNow,600);
 }
-window.addEventListener('pagehide',()=>{if(_saveDirty)flushSaveNow();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&_saveDirty)flushSaveNow();});
+window.addEventListener('pagehide',()=>{if(_saveDirty)flushSaveNow();SaveVault.flushMirror();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(_saveDirty)flushSaveNow();SaveVault.flushMirror();}});
 const LEVEL_START=[40000,10000,400,20,1],LEVEL_FULL=BASE_CARD_WEIGHTS.slice(),LEVEL_REFERENCE=100,LEVEL_CELLS=GAME_RULES.LEVEL_CELLS,LEVEL_CHARGE=GAME_RULES.LEVEL_CHARGE;
 function originalLevelWeights(lv){
   const k=.045,t=(1-Math.exp(-k*(lv-1)))/(1-Math.exp(-k*(LEVEL_REFERENCE-1)));
